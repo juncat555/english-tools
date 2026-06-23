@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>词根词缀编织图谱</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    background: #0a0a1a;
+    color: #e0e0e0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #0a0a1a; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,215,0,0.3); border-radius: 3px; }
+  ::selection { background: rgba(255,215,0,0.3); color: #fff; }
+
+  /* ─── Header ─── */
+  .header {
+    text-align: center;
+    padding: 2rem 1rem 1.2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 10%; width: 80%; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(255,215,0,0.6), rgba(255,165,0,0.6), transparent);
+  }
+  .main-title {
+    font-size: 2.6rem;
+    font-weight: 900;
+    letter-spacing: 3px;
+    background: linear-gradient(135deg, #f6d365 0%, #fda085 30%, #f6d365 60%, #ffd700 100%);
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 4s ease-in-out infinite;
+    text-shadow: none;
+    filter: drop-shadow(0 0 20px rgba(255,215,0,0.25));
+  }
+  @keyframes shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  .sub-title {
+    margin-top: 0.4rem;
+    font-size: 0.95rem;
+    color: rgba(255,215,0,0.55);
+    letter-spacing: 6px;
+    font-weight: 300;
+  }
+
+  /* ─── Stats Bar ─── */
+  .stats-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    padding: 0.6rem 1rem;
+    margin: 0.5rem auto 0.8rem;
+    max-width: 700px;
+    flex-wrap: wrap;
+    font-size: 0.82rem;
+    color: rgba(255,255,255,0.5);
+  }
+  .stats-bar .stat-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .stats-bar .stat-num {
+    color: #ffd700;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  .stats-bar .divider { color: rgba(255,255,255,0.15); }
+
+  /* ─── Search ─── */
+  .search-wrap {
+    display: flex;
+    justify-content: center;
+    padding: 0.2rem 1rem 1rem;
+  }
+  .search-box {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+  }
+  .search-box input {
+    width: 100%;
+    padding: 0.65rem 2.6rem 0.65rem 1.1rem;
+    border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 24px;
+    background: rgba(255,255,255,0.05);
+    color: #e0e0e0;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    backdrop-filter: blur(4px);
+  }
+  .search-box input::placeholder { color: rgba(255,255,255,0.25); }
+  .search-box input:focus {
+    border-color: rgba(255,215,0,0.6);
+    box-shadow: 0 0 20px rgba(255,215,0,0.08);
+  }
+  .search-box .search-icon {
+    position: absolute;
+    right: 14px; top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255,215,0,0.4);
+    font-size: 1rem;
+    pointer-events: none;
+  }
+  .search-clear {
+    position: absolute;
+    right: 40px; top: 50%;
+    transform: translateY(-50%);
+    color: rgba(255,255,255,0.25);
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: none;
+    background: none;
+    border: none;
+    padding: 4px;
+  }
+  .search-clear:hover { color: rgba(255,215,0,0.6); }
+
+  /* ─── Tab Toggle ─── */
+  .tab-toggle {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    padding: 0.2rem 1rem 1.2rem;
+  }
+  .tab-btn {
+    padding: 0.5rem 2rem;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.03);
+    color: rgba(255,255,255,0.4);
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-weight: 500;
+    letter-spacing: 1px;
+    user-select: none;
+  }
+  .tab-btn:first-child {
+    border-radius: 20px 0 0 20px;
+  }
+  .tab-btn:last-child {
+    border-radius: 0 20px 20px 0;
+  }
+  .tab-btn.active {
+    background: rgba(255,215,0,0.12);
+    border-color: rgba(255,215,0,0.35);
+    color: #ffd700;
+    box-shadow: inset 0 0 20px rgba(255,215,0,0.05);
+  }
+  .tab-btn:hover:not(.active) {
+    background: rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.6);
+  }
+
+  /* ─── Sections ─── */
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 0 1rem 3rem;
+  }
+  .section {
+    display: none;
+  }
+  .section.active {
+    display: block;
+  }
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 0.5rem 0 0.8rem 0.3rem;
+    position: relative;
+  }
+  .section-title .label {
+    display: inline-block;
+    padding: 0.15rem 1rem;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 1px;
+    vertical-align: middle;
+  }
+  .section-title .label-prefix {
+    background: rgba(102,126,234,0.2);
+    color: #8a9cf0;
+    border: 1px solid rgba(102,126,234,0.25);
+  }
+  .section-title .label-suffix {
+    background: rgba(17,153,142,0.2);
+    color: #3dd9b0;
+    border: 1px solid rgba(17,153,142,0.25);
+  }
+
+  /* ─── Card Grid ─── */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: rgba(255,255,255,0.03);
+    border-radius: 12px;
+    border: 1px solid transparent;
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.25,0.46,0.45,0.94);
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+  .card:hover {
+    transform: translateX(4px);
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    padding: 1px;
+    background: inherit;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0.6;
+    transition: opacity 0.3s;
+  }
+  .card-prefix {
+    border-color: rgba(102,126,234,0.15);
+    background: linear-gradient(135deg, rgba(102,126,234,0.06), rgba(118,75,162,0.06));
+  }
+  .card-prefix::before {
+    background: linear-gradient(135deg, rgba(102,126,234,0.3), rgba(118,75,162,0.3));
+  }
+  .card-suffix {
+    border-color: rgba(17,153,142,0.15);
+    background: linear-gradient(135deg, rgba(17,153,142,0.06), rgba(56,239,125,0.06));
+  }
+  .card-suffix::before {
+    background: linear-gradient(135deg, rgba(17,153,142,0.3), rgba(56,239,125,0.3));
+  }
+  .card.hidden {
+    display: none;
+  }
+
+  /* Card header */
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-left {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .card-affix {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .card-prefix .card-affix { color: #8a9cf0; }
+  .card-suffix .card-affix { color: #3dd9b0; }
+  .card-meaning {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.45);
+    font-weight: 400;
+    background: rgba(255,255,255,0.06);
+    padding: 0.1rem 0.6rem;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .card-arrow {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.25);
+    transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94);
+    flex-shrink: 0;
+    width: 20px;
+    text-align: center;
+  }
+  .card.expanded .card-arrow {
+    transform: rotate(180deg);
+  }
+
+  /* Card body (examples) */
+  .card-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.45s cubic-bezier(0.25,0.46,0.45,0.94), opacity 0.3s, padding 0.3s;
+    opacity: 0;
+    padding-top: 0;
+  }
+  .card.expanded .card-body {
+    max-height: 800px;
+    opacity: 1;
+    padding-top: 0.7rem;
+  }
+  .card-prefix.expanded {
+    background: linear-gradient(135deg, rgba(102,126,234,0.13), rgba(118,75,162,0.13));
+    border-color: rgba(102,126,234,0.3);
+  }
+  .card-suffix.expanded {
+    background: linear-gradient(135deg, rgba(17,153,142,0.13), rgba(56,239,125,0.13));
+    border-color: rgba(17,153,142,0.3);
+  }
+
+  .example-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.4rem 0.4rem 0.4rem 0.6rem;
+    margin-bottom: 2px;
+    border-radius: 8px;
+    transition: background 0.2s;
+    font-size: 0.88rem;
+  }
+  .example-item:hover {
+    background: rgba(255,255,255,0.04);
+  }
+  .example-word {
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .card-prefix .example-word { color: #c0caf5; }
+  .card-suffix .example-word { color: #b5e8d5; }
+  .example-meaning {
+    color: rgba(255,255,255,0.45);
+    font-size: 0.78rem;
+    margin-left: 6px;
+    font-weight: 400;
+  }
+  .example-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sound-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: all 0.2s;
+    color: rgba(255,255,255,0.25);
+    line-height: 1;
+  }
+  .sound-btn:hover {
+    color: #ffd700;
+    background: rgba(255,215,0,0.1);
+    transform: scale(1.15);
+  }
+  .sound-btn:active {
+    transform: scale(0.9);
+  }
+
+  /* ─── No Results ─── */
+  .no-results {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: rgba(255,255,255,0.25);
+    font-size: 0.9rem;
+    display: none;
+    grid-column: 1 / -1;
+  }
+
+  /* ─── Footer Hint ─── */
+  .footer-hint {
+    text-align: center;
+    padding: 1.5rem 1rem 2rem;
+    color: rgba(255,255,255,0.12);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+  }
+  .footer-hint .key {
+    display: inline-block;
+    padding: 0.1rem 0.5rem;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4px;
+    font-size: 0.65rem;
+    background: rgba(255,255,255,0.04);
+    margin: 0 2px;
+  }
+
+  /* ─── Responsive ─── */
+  @media (max-width: 600px) {
+    .main-title { font-size: 1.7rem; letter-spacing: 1px; }
+    .sub-title { font-size: 0.78rem; letter-spacing: 3px; }
+    .card-grid { grid-template-columns: 1fr; gap: 10px; }
+    .card { padding: 0.75rem 0.85rem; }
+    .card-affix { font-size: 1.05rem; }
+    .tab-btn { padding: 0.45rem 1.2rem; font-size: 0.8rem; }
+    .stats-bar { font-size: 0.75rem; gap: 0.3rem 1rem; }
+    .section-title { font-size: 0.95rem; }
+    .example-item { font-size: 0.82rem; }
+  }
+  @media (min-width: 601px) and (max-width: 900px) {
+    .card-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="main-title">🔗 词根词缀编织图谱</div>
+  <div class="sub-title">— 九年级英语 · 江骐专供 —</div>
+</div>
+
+<div class="stats-bar" id="statsBar">
+  <span class="stat-item">📦 词根词缀 <span class="stat-num" id="totalAffixes">0</span></span>
+  <span class="divider">|</span>
+  <span class="stat-item">📖 涵盖单词 <span class="stat-num" id="totalWords">0</span></span>
+  <span class="divider">|</span>
+  <span class="stat-item" style="color:rgba(255,255,255,0.3);font-size:0.75rem;">⌨ 按 1 前缀 · 2 后缀</span>
+</div>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="搜索词根、词缀或例词…" autocomplete="off">
+    <button class="search-clear" id="searchClear">✕</button>
+    <span class="search-icon">🔍</span>
+  </div>
+</div>
+
+<div class="tab-toggle">
+  <button class="tab-btn active" data-tab="prefix">前缀 Prefixes</button>
+  <button class="tab-btn" data-tab="suffix">后缀 Suffixes</button>
+</div>
+
+<div class="container">
+  <div class="section active" id="sectionPrefix">
+    <div class="section-title">
+      <span class="label label-prefix">PREFIX</span> 前缀区
+    </div>
+    <div class="card-grid" id="gridPrefix"></div>
+  </div>
+  <div class="section" id="sectionSuffix">
+    <div class="section-title">
+      <span class="label label-suffix">SUFFIX</span> 后缀区
+    </div>
+    <div class="card-grid" id="gridSuffix"></div>
+  </div>
+</div>
+
+<div class="footer-hint">
+  <span class="key">1</span> 前缀 <span class="key">2</span> 后缀 &nbsp;·&nbsp; 🔊 点击喇叭播放发音
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ─── Data ───
+  const DATA = {
+    prefix: [
+      { affix: 'un-', meaning: '不/非', examples: [
+        ['unexpected', '出乎意料的'], ['uncomfortable', '令人不舒服的'], ['uneasy', '不安的'],
+        ['uncrowded', '不拥挤的'], ['unusual', '不寻常的']
+      ]},
+      { affix: 're-', meaning: '再/重新', examples: [
+        ['repeat', '重复'], ['recycle', '回收'], ['receive', '收到'],
+        ['realize', '意识到'], ['require', '需要'], ['review', '复习']
+      ]},
+      { affix: 'dis-', meaning: '否定/相反', examples: [
+        ['discover', '发现'], ['disbelief', '怀疑'], ['disappear', '消失'], ['disappoint', '使失望']
+      ]},
+      { affix: 'pre-', meaning: '之前', examples: [
+        ['prefer', '更喜欢'], ['present', '现在的'], ['president', '主席']
+      ]},
+      { affix: 'mis-', meaning: '错误', examples: [
+        ['mistake', '错误']
+      ]},
+      { affix: 'over-', meaning: '过度/在上', examples: [
+        ['oversleep', '睡过头'], ['overcome', '克服']
+      ]},
+      { affix: 'inter-', meaning: '相互/之间', examples: [
+        ['international', '国际的'], ['interview', '采访']
+      ]},
+      { affix: 'en-', meaning: '使…', examples: [
+        ['enable', '使能够'], ['encourage', '鼓励']
+      ]}
+    ],
+    suffix: [
+      { affix: '-tion', meaning: '名词', examples: [
+        ['pronunciation', '发音'], ['tradition', '传统'], ['graduation', '毕业'],
+        ['celebration', '庆典'], ['examination', '考试'], ['inspiration', '灵感']
+      ]},
+      { affix: '-ment', meaning: '名词', examples: [
+        ['agreement', '一致'], ['achievement', '成就'], ['environment', '环境'],
+        ['instrument', '器械'], ['movement', '移动']
+      ]},
+      { affix: '-able', meaning: '能…的', examples: [
+        ['valuable', '贵重的'], ['comfortable', '舒适的'], ['reusable', '可重复使用的'], ['available', '可获得的']
+      ]},
+      { affix: '-ful', meaning: '充满…的', examples: [
+        ['helpful', '有帮助的'], ['thankful', '感激的'], ['powerful', '强大的'],
+        ['harmful', '有害的'], ['wonderful', '精彩的']
+      ]},
+      { affix: '-less', meaning: '没有…的', examples: [
+        ['homeless', '无家可归的'], ['careless', '粗心的']
+      ]},
+      { affix: '-ness', meaning: '名词，表性质', examples: [
+        ['shyness', '害羞'], ['kindness', '善良'], ['darkness', '黑暗']
+      ]},
+      { affix: '-ly', meaning: '副词后缀', examples: [
+        ['exactly', '确切地'], ['widely', '广泛地'], ['normally', '通常'],
+        ['gradually', '逐步地'], ['completely', '彻底地'], ['recently', '最近']
+      ]},
+      { affix: '-al', meaning: '形容词后缀', examples: [
+        ['environmental', '环境的'], ['musical', '音乐的'], ['natural', '自然的'],
+        ['central', '中心的'], ['national', '国家的']
+      ]},
+      { affix: '-ous', meaning: '形容词，表充满', examples: [
+        ['humorous', '幽默的'], ['dangerous', '危险的'], ['nervous', '紧张的']
+      ]},
+      { affix: '-ive', meaning: '形容词后缀', examples: [
+        ['active', '积极的'], ['creative', '有创意的'], ['expensive', '昂贵的']
+      ]},
+      { affix: '-ship', meaning: '名词，表关系', examples: [
+        ['friendship', '友谊'], ['relationship', '关系']
+      ]},
+      { affix: '-y', meaning: '形容词后缀', examples: [
+        ['salty', '咸的'], ['sour', '酸的'], ['crispy', '脆的'], ['guilty', '内疚的']
+      ]},
+      { affix: '-ward', meaning: '方向', examples: [
+        ['toward', '向'], ['forward', '向前']
+      ]},
+      { affix: '-dom', meaning: '名词，表领域', examples: [
+        ['freedom', '自由'], ['wisdom', '智慧']
+      ]}
+    ]
+  };
+
+  // ─── Stats ───
+  function computeStats() {
+    let affixCount = 0, wordCount = 0;
+    for (const type of ['prefix', 'suffix']) {
+      for (const item of DATA[type]) {
+        affixCount++;
+        wordCount += item.examples.length;
+      }
+    }
+    return { affixCount, wordCount };
+  }
+
+  // ─── Render ───
+  function renderGrid(type, gridEl) {
+    const items = DATA[type];
+    const cls = type === 'prefix' ? 'card-prefix' : 'card-suffix';
+    gridEl.innerHTML = '';
+    for (const item of items) {
+      const card = document.createElement('div');
+      card.className = `card ${cls}`;
+      card.dataset.affix = item.affix;
+      card.dataset.type = type;
+
+      // Collect all example words for search
+      const words = item.examples.map(e => e[0]).join(' ');
+      const meanings = item.examples.map(e => e[1]).join(' ');
+      card.dataset.searchText = `${item.affix} ${item.meaning} ${words} ${meanings}`.toLowerCase();
+
+      // Header
+      const header = document.createElement('div');
+      header.className = 'card-header';
+
+      const left = document.createElement('div');
+      left.className = 'card-left';
+
+      const affixSpan = document.createElement('span');
+      affixSpan.className = 'card-affix';
+      affixSpan.textContent = item.affix;
+      left.appendChild(affixSpan);
+
+      const meaningSpan = document.createElement('span');
+      meaningSpan.className = 'card-meaning';
+      meaningSpan.textContent = item.meaning;
+      left.appendChild(meaningSpan);
+
+      header.appendChild(left);
+
+      const arrow = document.createElement('span');
+      arrow.className = 'card-arrow';
+      arrow.textContent = '▼';
+      header.appendChild(arrow);
+
+      card.appendChild(header);
+
+      // Body
+      const body = document.createElement('div');
+      body.className = 'card-body';
+
+      for (const [word, meaning] of item.examples) {
+        const row = document.createElement('div');
+        row.className = 'example-item';
+
+        const leftPart = document.createElement('span');
+        const wordSpan = document.createElement('span');
+        wordSpan.className = 'example-word';
+        wordSpan.textContent = word;
+        leftPart.appendChild(wordSpan);
+        const meaningSpan2 = document.createElement('span');
+        meaningSpan2.className = 'example-meaning';
+        meaningSpan2.textContent = `（${meaning}）`;
+        leftPart.appendChild(meaningSpan2);
+
+        row.appendChild(leftPart);
+
+        const rightPart = document.createElement('span');
+        rightPart.className = 'example-right';
+
+        const soundBtn = document.createElement('button');
+        soundBtn.className = 'sound-btn';
+        soundBtn.innerHTML = '🔊';
+        soundBtn.title = '点击播放发音';
+        soundBtn.setAttribute('aria-label', `播放 ${word} 发音`);
+        soundBtn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          playSound(word);
+        });
+        rightPart.appendChild(soundBtn);
+
+        row.appendChild(rightPart);
+        body.appendChild(row);
+      }
+
+      card.appendChild(body);
+
+      // Click to toggle
+      card.addEventListener('click', function(e) {
+        // Don't toggle if clicking the sound button
+        if (e.target.closest('.sound-btn')) return;
+        this.classList.toggle('expanded');
+      });
+
+      gridEl.appendChild(card);
+    }
+  }
+
+  // ─── Sound ───
+  function playSound(word) {
+    try {
+      const audio = new Audio(`https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(word)}&type=1`);
+      audio.play().catch(function(err) {
+        // Silent fail: some browsers block autoplay
+        console.warn('Audio play failed:', err);
+      });
+    } catch (e) {
+      console.warn('Audio error:', e);
+    }
+  }
+
+  // ─── Search ───
+  const searchInput = document.getElementById('searchInput');
+  const searchClear = document.getElementById('searchClear');
+
+  function doSearch(query) {
+    const q = query.trim().toLowerCase();
+    const allCards = document.querySelectorAll('.card');
+    let anyVisible = false;
+
+    // Determine which sections are visible
+    const prefixSection = document.getElementById('sectionPrefix');
+    const suffixSection = document.getElementById('sectionSuffix');
+    const prefixVisible = prefixSection.classList.contains('active');
+    const suffixVisible = suffixSection.classList.contains('active');
+
+    for (const card of allCards) {
+      // Only search in visible sections
+      const isPrefix = card.classList.contains('card-prefix');
+      const isSuffix = card.classList.contains('card-suffix');
+      if ((isPrefix && !prefixVisible) || (isSuffix && !suffixVisible)) {
+        card.classList.add('hidden');
+        continue;
+      }
+
+      if (q === '') {
+        card.classList.remove('hidden');
+        anyVisible = true;
+      } else {
+        const text = card.dataset.searchText || '';
+        if (text.includes(q)) {
+          card.classList.remove('hidden');
+          anyVisible = true;
+          // Auto-expand cards that match
+          card.classList.add('expanded');
+        } else {
+          card.classList.add('hidden');
+          card.classList.remove('expanded');
+        }
+      }
+    }
+
+    // Show/hide no-results per grid
+    document.querySelectorAll('.card-grid').forEach(grid => {
+      const gridCards = grid.querySelectorAll('.card:not(.hidden)');
+      const noRes = grid.querySelector('.no-results');
+      if (noRes) {
+        noRes.style.display = (gridCards.length === 0) ? 'block' : 'none';
+      }
+    });
+
+    searchClear.style.display = q !== '' ? 'block' : 'none';
+  }
+
+  searchInput.addEventListener('input', function() {
+    doSearch(this.value);
+  });
+
+  searchClear.addEventListener('click', function() {
+    searchInput.value = '';
+    doSearch('');
+    searchInput.focus();
+  });
+
+  // ─── Tab Toggle ───
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const sections = {
+    prefix: document.getElementById('sectionPrefix'),
+    suffix: document.getElementById('sectionSuffix')
+  };
+
+  function switchTab(tab) {
+    tabBtns.forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    sections.prefix.classList.toggle('active', tab === 'prefix');
+    sections.suffix.classList.toggle('active', tab === 'suffix');
+    // Re-run search to show/hide accordingly
+    doSearch(searchInput.value);
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', function() {
+      switchTab(this.dataset.tab);
+    });
+  });
+
+  // ─── Keyboard shortcuts ───
+  document.addEventListener('keydown', function(e) {
+    if (e.key === '1') {
+      e.preventDefault();
+      switchTab('prefix');
+    } else if (e.key === '2') {
+      e.preventDefault();
+      switchTab('suffix');
+    } else if (e.key === 'Escape') {
+      searchInput.value = '';
+      doSearch('');
+      searchInput.blur();
+    }
+  });
+
+  // ─── Init ───
+  function init() {
+    renderGrid('prefix', document.getElementById('gridPrefix'));
+    renderGrid('suffix', document.getElementById('gridSuffix'));
+
+    const stats = computeStats();
+    document.getElementById('totalAffixes').textContent = stats.affixCount;
+    document.getElementById('totalWords').textContent = stats.wordCount;
+
+    // Add no-results placeholders
+    document.querySelectorAll('.card-grid').forEach(grid => {
+      const noRes = document.createElement('div');
+      noRes.className = 'no-results';
+      noRes.textContent = '🔍 未找到匹配项';
+      grid.appendChild(noRes);
+    });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

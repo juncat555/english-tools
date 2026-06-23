@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>艾宾浩斯复习计划表</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0a1a;
+    color: #e0e0e0;
+    font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* ===== 标题区 ===== */
+  .header {
+    text-align: center;
+    padding: 30px 20px 20px;
+    margin-bottom: 28px;
+    border: 2px solid rgba(247, 145, 30, 0.35);
+    border-radius: 18px;
+    background: linear-gradient(145deg, rgba(247,145,30,0.06), rgba(255,210,0,0.02));
+    box-shadow: 0 0 30px rgba(247,145,30,0.12), inset 0 0 40px rgba(247,145,30,0.04);
+    position: relative;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 18px;
+    padding: 2px;
+    background: linear-gradient(135deg, rgba(247,145,30,0.4), transparent 40%, transparent 60%, rgba(255,210,0,0.3));
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  .main-title {
+    font-size: clamp(1.6rem, 5vw, 2.6rem);
+    font-weight: 800;
+    background: linear-gradient(135deg, #f7971e, #ffd200);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 3px;
+    text-shadow: none;
+    position: relative;
+    display: inline-block;
+  }
+  .main-title::after {
+    content: '';
+    position: absolute;
+    bottom: -4px;
+    left: 10%;
+    width: 80%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #f7971e, #ffd200, transparent);
+  }
+  .sub-title {
+    margin-top: 10px;
+    font-size: clamp(0.85rem, 2vw, 1.05rem);
+    color: #c0b07a;
+    letter-spacing: 4px;
+    font-weight: 300;
+  }
+
+  /* ===== 控制区 ===== */
+  .controls {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(247,145,30,0.18);
+    border-radius: 14px;
+    padding: 22px 24px;
+    margin-bottom: 24px;
+  }
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+    margin-bottom: 16px;
+  }
+  .controls-row:last-child { margin-bottom: 0; }
+  .controls label {
+    font-size: 0.9rem;
+    color: #c8c0a0;
+    font-weight: 500;
+  }
+  .controls input[type="date"] {
+    background: #12122a;
+    border: 1px solid rgba(247,145,30,0.3);
+    border-radius: 8px;
+    padding: 8px 14px;
+    color: #ffd200;
+    font-size: 0.95rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.25s;
+  }
+  .controls input[type="date"]:focus {
+    border-color: #f7971e;
+    box-shadow: 0 0 12px rgba(247,145,30,0.2);
+  }
+  .controls input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.8) sepia(1) hue-rotate(10deg);
+    cursor: pointer;
+  }
+
+  /* 单元复选框网格 */
+  .unit-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px 12px;
+    margin-top: 4px;
+  }
+  .unit-grid label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: #d0d0e0;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+  }
+  .unit-grid label:hover { background: rgba(247,145,30,0.08); }
+  .unit-grid input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid rgba(247,145,30,0.5);
+    border-radius: 3px;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .unit-grid input[type="checkbox"]:checked {
+    background: linear-gradient(135deg, #f7971e, #ffd200);
+    border-color: #f7971e;
+    box-shadow: 0 0 8px rgba(247,145,30,0.3);
+    position: relative;
+  }
+  .unit-grid input[type="checkbox"]:checked::after {
+    content: '✓';
+    color: #0a0a1a;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .unit-toggle-group {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .unit-toggle-group .toggle-btn {
+    font-size: 0.75rem;
+    padding: 3px 12px;
+    border: 1px solid rgba(247,145,30,0.25);
+    border-radius: 12px;
+    background: transparent;
+    color: #b0a880;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .unit-toggle-group .toggle-btn:hover {
+    border-color: #f7971e;
+    color: #ffd200;
+    background: rgba(247,145,30,0.08);
+  }
+
+  .btn-primary {
+    padding: 10px 32px;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(135deg, #f7971e, #ffd200);
+    color: #0a0a1a;
+    transition: all 0.25s;
+    box-shadow: 0 0 20px rgba(247,145,30,0.2);
+    font-family: inherit;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 35px rgba(247,145,30,0.4);
+  }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-secondary {
+    padding: 7px 18px;
+    font-size: 0.85rem;
+    border: 1px solid rgba(247,145,30,0.25);
+    border-radius: 8px;
+    background: transparent;
+    color: #c0b07a;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-secondary:hover {
+    border-color: #f7971e;
+    color: #ffd200;
+    background: rgba(247,145,30,0.06);
+  }
+  .btn-danger {
+    padding: 7px 18px;
+    font-size: 0.85rem;
+    border: 1px solid rgba(231,76,60,0.3);
+    border-radius: 8px;
+    background: transparent;
+    color: #e74c3c;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn-danger:hover {
+    background: rgba(231,76,60,0.1);
+    border-color: #e74c3c;
+  }
+  .action-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+    align-items: center;
+  }
+
+  /* ===== 进度条 ===== */
+  .progress-wrap {
+    margin-bottom: 20px;
+    display: none;
+  }
+  .progress-wrap.visible { display: block; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: #b0a880;
+    margin-bottom: 5px;
+  }
+  .progress-track {
+    height: 8px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(247,145,30,0.1);
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #f7971e, #ffd200);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    box-shadow: 0 0 12px rgba(247,145,30,0.3);
+  }
+
+  /* ===== 表格 ===== */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid rgba(247,145,30,0.12);
+    background: rgba(255,255,255,0.01);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    min-width: 620px;
+  }
+  thead th {
+    background: rgba(102,126,234,0.2);
+    padding: 13px 14px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #b0b8e0;
+    letter-spacing: 1px;
+    border-bottom: 2px solid rgba(247,145,30,0.15);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  thead th:last-child { text-align: center; }
+  tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    vertical-align: middle;
+  }
+  tbody tr { transition: background 0.2s; }
+  tbody tr:nth-child(odd) { background: rgba(255,255,255,0.02); }
+  tbody tr:nth-child(even) { background: transparent; }
+  tbody tr:hover { background: rgba(247,145,30,0.05) !important; }
+  tbody tr.completed { background: rgba(46,204,113,0.08) !important; }
+  tbody tr.completed td { color: rgba(255,255,255,0.45); }
+  tbody tr.today-highlight {
+    background: rgba(102,126,234,0.15) !important;
+    box-shadow: inset 0 0 20px rgba(102,126,234,0.05);
+  }
+  tbody tr.today-highlight td:first-child {
+    position: relative;
+  }
+  tbody tr.today-highlight td:first-child::before {
+    content: '◈ ';
+    color: #667eea;
+  }
+  .td-date { font-weight: 500; white-space: nowrap; color: #c0c8e0; }
+  .td-weekday { white-space: nowrap; color: #8890a0; font-size: 0.8rem; }
+  .td-new {
+    font-weight: 600;
+    color: #ffd200;
+  }
+  .td-review {
+    color: #b0d0ff;
+    font-size: 0.82rem;
+  }
+  .td-review .review-item {
+    display: inline-block;
+    margin-right: 4px;
+  }
+  .td-review .review-item:not(:last-child)::after {
+    content: '·';
+    color: #667;
+    margin-left: 4px;
+  }
+  .td-status { text-align: center; }
+  .td-status input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(247,145,30,0.4);
+    border-radius: 4px;
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .td-status input[type="checkbox"]:checked {
+    background: linear-gradient(135deg, #2ecc71, #27ae60);
+    border-color: #2ecc71;
+    box-shadow: 0 0 10px rgba(46,204,113,0.3);
+    position: relative;
+  }
+  .td-status input[type="checkbox"]:checked::after {
+    content: '✓';
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .td-empty { color: #555; font-size: 0.78rem; }
+  .no-plan-msg {
+    text-align: center;
+    padding: 50px 20px;
+    color: #666;
+    font-size: 0.95rem;
+  }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(10,10,26,0.95);
+    border: 1px solid rgba(247,145,30,0.3);
+    color: #ffd200;
+    padding: 12px 28px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    opacity: 0;
+    transition: all 0.35s ease;
+    pointer-events: none;
+    z-index: 999;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 30px rgba(247,145,30,0.1);
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 768px) {
+    body { padding: 12px; }
+    .controls { padding: 16px; }
+    .unit-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    table { font-size: 0.8rem; min-width: 500px; }
+    thead th, tbody td { padding: 9px 10px; }
+    .action-bar { flex-direction: column; align-items: stretch; }
+    .action-bar button { width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .unit-grid { grid-template-columns: repeat(2, 1fr); }
+    table { font-size: 0.72rem; min-width: 380px; }
+    thead th, tbody td { padding: 7px 6px; }
+    .main-title { letter-spacing: 1px; }
+  }
+
+  /* ===== 打印 ===== */
+  @media print {
+    body {
+      background: #fff !important;
+      color: #222 !important;
+      padding: 0.3in;
+    }
+    .container { max-width: 100%; }
+    .header {
+      border: 2px solid #ccc !important;
+      background: #fafafa !important;
+      box-shadow: none !important;
+      padding: 16px 10px !important;
+    }
+    .header::before { display: none !important; }
+    .main-title {
+      -webkit-text-fill-color: #b8860b !important;
+      color: #b8860b !important;
+      background: none !important;
+      text-shadow: none !important;
+    }
+    .main-title::after { display: none !important; }
+    .sub-title { color: #666 !important; }
+    .controls { display: none !important; }
+    .progress-wrap { margin-bottom: 12px; }
+    .progress-track { background: #eee !important; border-color: #ddd !important; }
+    .progress-fill { background: #b8860b !important; box-shadow: none !important; }
+    .progress-label { color: #555 !important; }
+    .action-bar { display: none !important; }
+    .btn-primary, .btn-secondary, .btn-danger { display: none !important; }
+    .table-wrap {
+      border: 1px solid #ddd !important;
+      border-radius: 0 !important;
+      overflow: visible !important;
+    }
+    table { min-width: auto !important; }
+    thead th {
+      background: #eee !important;
+      color: #333 !important;
+      border-bottom: 2px solid #bbb !important;
+    }
+    tbody td {
+      border-bottom: 1px solid #ddd !important;
+    }
+    tbody tr:nth-child(odd) { background: #f9f9f9 !important; }
+    tbody tr:nth-child(even) { background: #fff !important; }
+    tbody tr.completed { background: #f0faf4 !important; }
+    tbody tr.completed td { color: #888 !important; }
+    tbody tr.today-highlight {
+      background: #f0f4ff !important;
+      box-shadow: none !important;
+    }
+    .td-date { color: #333 !important; }
+    .td-weekday { color: #888 !important; }
+    .td-new { color: #b8860b !important; }
+    .td-review { color: #3366cc !important; }
+    .td-status input[type="checkbox"] {
+      border-color: #aaa !important;
+    }
+    .td-status input[type="checkbox"]:checked {
+      background: #2ecc71 !important;
+      border-color: #2ecc71 !important;
+      box-shadow: none !important;
+    }
+    .toast { display: none !important; }
+    .no-plan-msg { color: #999 !important; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- ===== 标题区 ===== -->
+  <header class="header">
+    <h1 class="main-title">📅 艾宾浩斯复习计划表</h1>
+    <p class="sub-title">— 九年级英语 · 江骐专供 —</p>
+  </header>
+
+  <!-- ===== 控制区 ===== -->
+  <section class="controls" id="controls">
+    <div class="controls-row">
+      <label for="startDate">📆 开始日期</label>
+      <input type="date" id="startDate">
+    </div>
+
+    <div class="controls-row" style="flex-direction:column;align-items:stretch;">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:6px;">
+        <label>📚 选择单元</label>
+        <span class="unit-toggle-group">
+          <button class="toggle-btn" type="button" data-select-all="true">全选</button>
+          <button class="toggle-btn" type="button" data-select-all="false">取消全选</button>
+        </span>
+      </div>
+      <div class="unit-grid" id="unitGrid"></div>
+    </div>
+
+    <div class="controls-row" style="margin-top:8px;">
+      <button class="btn-primary" id="generateBtn">⚡ 生成计划</button>
+    </div>
+  </section>
+
+  <!-- ===== 进度条 ===== -->
+  <div class="progress-wrap" id="progressWrap">
+    <div class="progress-label">
+      <span>📊 总体完成进度</span>
+      <span id="progressText">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- ===== 操作栏 ===== -->
+  <div class="action-bar" id="actionBar" style="display:none;">
+    <button class="btn-secondary" id="todayBtn">📍 跳转到今天</button>
+    <button class="btn-danger" id="resetBtn">🔄 重置进度</button>
+    <button class="btn-secondary" onclick="window.print()">🖨️ 打印 / 导出</button>
+    <span style="flex:1;min-width:20px;"></span>
+    <span style="font-size:0.78rem;color:#666;" id="rowCount"></span>
+  </div>
+
+  <!-- ===== 表格 ===== -->
+  <div class="table-wrap" id="tableWrap">
+    <div class="no-plan-msg" id="emptyMsg">
+      ⚡ 选择开始日期和单元，点击「生成计划」<br>
+      即可生成你的专属艾宾浩斯复习计划
+    </div>
+    <table id="planTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>📆 日期</th>
+          <th>📌 星期</th>
+          <th>📖 新学内容</th>
+          <th>🔄 复习内容</th>
+          <th>✅ 状态</th>
+        </tr>
+      </thead>
+      <tbody id="planBody"></tbody>
+    </table>
+  </div>
+
+  <!-- ===== Toast ===== -->
+  <div class="toast" id="toast"></div>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // ===== 单元数据 =====
+  const ALL_UNITS = [
+    'Unit 1 学习方法',
+    'Unit 2 节日文化',
+    'Unit 3 问路指路',
+    'Unit 4 过去与现在',
+    'Unit 5 物品材质',
+    'Unit 6 发明创造',
+    'Unit 7 规章制度',
+    'Unit 8 推测判断',
+    'Unit 9 音乐喜好',
+    'Unit 10 风俗礼仪',
+    'Unit 11 情感情绪',
+    'Unit 12 意外事件',
+    'Unit 13 环境保护',
+    'Unit 14 毕业回忆'
+  ];
+
+  const REVIEW_INTERVALS = [1, 2, 4, 7, 15];
+  const WEEKDAYS_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const LS_KEY = 'plan_checklist';
+
+  // ===== DOM 引用 =====
+  const $startDate   = document.getElementById('startDate');
+  const $unitGrid    = document.getElementById('unitGrid');
+  const $generateBtn = document.getElementById('generateBtn');
+  const $progressWrap= document.getElementById('progressWrap');
+  const $progressFill= document.getElementById('progressFill');
+  const $progressText= document.getElementById('progressText');
+  const $actionBar   = document.getElementById('actionBar');
+  const $table       = document.getElementById('planTable');
+  const $planBody    = document.getElementById('planBody');
+  const $emptyMsg    = document.getElementById('emptyMsg');
+  const $todayBtn    = document.getElementById('todayBtn');
+  const $resetBtn    = document.getElementById('resetBtn');
+  const $rowCount    = document.getElementById('rowCount');
+  const $toast       = document.getElementById('toast');
+
+  // ===== 状态 =====
+  let planData = [];        // 当前计划行数据
+  let currentDateStr = '';  // 开始日期 YYYY-MM-DD
+
+  // ===== 工具函数 =====
+  function fmtDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function parseDate(str) {
+    const parts = str.split('-');
+    return new Date(+parts[0], +parts[1] - 1, +parts[2]);
+  }
+
+  function addDays(date, n) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + n);
+    return d;
+  }
+
+  function getWeekday(date) {
+    return WEEKDAYS_CN[date.getDay()];
+  }
+
+  function showToast(msg, duration) {
+    duration = duration || 2000;
+    $toast.textContent = msg;
+    $toast.classList.add('show');
+    clearTimeout($toast._timer);
+    $toast._timer = setTimeout(() => $toast.classList.remove('show'), duration);
+  }
+
+  // ===== 初始化日期 =====
+  function initDate() {
+    const today = new Date();
+    $startDate.value = fmtDate(today);
+  }
+  initDate();
+
+  // ===== 渲染单元复选框 =====
+  function renderUnitCheckboxes() {
+    $unitGrid.innerHTML = '';
+    ALL_UNITS.forEach((unit, idx) => {
+      const label = document.createElement('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = true;
+      cb.dataset.index = idx;
+      cb.dataset.unit = unit;
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(unit));
+      $unitGrid.appendChild(label);
+    });
+  }
+  renderUnitCheckboxes();
+
+  // ===== 全选/取消全选 =====
+  document.querySelectorAll('[data-select-all]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const selectAll = this.dataset.selectAll === 'true';
+      $unitGrid.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = selectAll);
+    });
+  });
+
+  // ===== 获取选中的单元（保持原始顺序） =====
+  function getSelectedUnits() {
+    const result = [];
+    const cbs = $unitGrid.querySelectorAll('input[type="checkbox"]');
+    // 按原顺序遍历（checkbox 顺序即 unit 顺序）
+    for (const cb of cbs) {
+      if (cb.checked) {
+        result.push(cb.dataset.unit);
+      }
+    }
+    return result;
+  }
+
+  // ===== 生成计划 =====
+  function generatePlan() {
+    const startStr = $startDate.value;
+    if (!startStr) {
+      showToast('⚠️ 请选择开始日期', 2000);
+      return;
+    }
+
+    const selected = getSelectedUnits();
+    if (selected.length === 0) {
+      showToast('⚠️ 请至少选择一个单元', 2000);
+      return;
+    }
+
+    currentDateStr = startStr;
+    const startDate = parseDate(startStr);
+    const total = selected.length;
+
+    planData = [];
+    // 最大天数：最后一个单元学完后再过 15 天
+    const maxDays = total + 15;
+
+    for (let d = 0; d <= maxDays; d++) {
+      const curDate = addDays(startDate, d);
+      const dateStr = fmtDate(curDate);
+
+      // 新学内容
+      let newContent = '';
+      if (d < total) {
+        newContent = selected[d];
+      }
+
+      // 复习内容
+      const reviews = [];
+      for (let i = 0; i < total; i++) {
+        const daysSince = d - i;
+        if (daysSince > 0 && REVIEW_INTERVALS.indexOf(daysSince) !== -1) {
+          reviews.push(selected[i]);
+        }
+      }
+
+      // 如果已经学完所有单元并且没有复习内容，可以提前结束
+      if (d >= total && reviews.length === 0) {
+        // 检查是否还有后续复习
+        let hasFuture = false;
+        for (let i = 0; i < total; i++) {
+          for (const iv of REVIEW_INTERVALS) {
+            if (d < i + iv) { hasFuture = true; break; }
+          }
+          if (hasFuture) break;
+        }
+        if (!hasFuture) break;
+      }
+
+      // 跳过完全空白的行（理论上不会发生）
+      if (!newContent && reviews.length === 0 && d < total) continue;
+
+      planData.push({
+        date: dateStr,
+        dateObj: curDate,
+        weekday: getWeekday(curDate),
+        newContent: newContent,
+        reviews: reviews
+      });
+    }
+
+    // 渲染表格
+    renderTable();
+    // 显示进度条和操作栏
+    $progressWrap.classList.add('visible');
+    $actionBar.style.display = 'flex';
+    updateProgress();
+
+    showToast(`✅ 计划生成完毕，共 ${planData.length} 天`, 1800);
+  }
+
+  // ===== 渲染表格 =====
+  function renderTable() {
+    const today = fmtDate(new Date());
+    let html = '';
+    let completedCount = 0;
+    const saved = loadChecklist();
+
+    for (const row of planData) {
+      const isToday = row.date === today;
+      const isCompleted = saved[row.date] === true;
+      if (isCompleted) completedCount++;
+
+      const newHtml = row.newContent
+        ? `<span class="td-new">${escapeHtml(row.newContent)}</span>`
+        : '<span class="td-empty">—</span>';
+
+      let reviewHtml = '';
+      if (row.reviews.length === 0) {
+        reviewHtml = '<span class="td-empty">—</span>';
+      } else {
+        reviewHtml = row.reviews.map(r => `<span class="review-item">${escapeHtml(r)}</span>`).join('');
+      }
+
+      const checkedAttr = isCompleted ? 'checked' : '';
+
+      html += `<tr class="${isCompleted ? 'completed' : ''} ${isToday ? 'today-highlight' : ''}" data-date="${row.date}">
+        <td class="td-date">${row.date}</td>
+        <td class="td-weekday">${row.weekday}</td>
+        <td>${newHtml}</td>
+        <td class="td-review">${reviewHtml}</td>
+        <td class="td-status">
+          <input type="checkbox" class="status-cb" data-date="${row.date}" ${checkedAttr}>
+        </td>
+      </tr>`;
+    }
+
+    $planBody.innerHTML = html;
+    $table.style.display = '';
+    $emptyMsg.style.display = 'none';
+    $rowCount.textContent = `共 ${planData.length} 天 | 已完成 ${completedCount}`;
+
+    // 绑定复选框事件
+    $planBody.querySelectorAll('.status-cb').forEach(cb => {
+      cb.addEventListener('change', function() {
+        const date = this.dataset.date;
+        const checked = this.checked;
+        const saved = loadChecklist();
+        saved[date] = checked;
+        saveChecklist(saved);
+        // 更新行样式
+        const tr = this.closest('tr');
+        if (checked) {
+          tr.classList.add('completed');
+        } else {
+          tr.classList.remove('completed');
+        }
+        updateProgress();
+        updateRowCount();
+      });
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ===== 进度更新 =====
+  function updateProgress() {
+    if (planData.length === 0) return;
+    const saved = loadChecklist();
+    let done = 0;
+    for (const row of planData) {
+      if (saved[row.date] === true) done++;
+    }
+    const pct = Math.round((done / planData.length) * 100);
+    $progressFill.style.width = pct + '%';
+    $progressText.textContent = pct + '%  (' + done + '/' + planData.length + ')';
+  }
+
+  function updateRowCount() {
+    const saved = loadChecklist();
+    let done = 0;
+    for (const row of planData) {
+      if (saved[row.date] === true) done++;
+    }
+    $rowCount.textContent = `共 ${planData.length} 天 | 已完成 ${done}`;
+  }
+
+  // ===== localStorage 读写 =====
+  function loadChecklist() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch(e) {
+      return {};
+    }
+  }
+
+  function saveChecklist(obj) {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(obj));
+    } catch(e) {
+      // ignore
+    }
+  }
+
+  // ===== 重置进度 =====
+  function resetProgress() {
+    if (planData.length === 0) {
+      showToast('⚠️ 暂无计划可重置', 1500);
+      return;
+    }
+    if (!confirm('确定要清除所有勾选进度吗？')) return;
+    saveChecklist({});
+    // 重新渲染表格以更新状态
+    renderTable();
+    updateProgress();
+    showToast('🔄 所有进度已重置', 1500);
+  }
+
+  // ===== 跳转到今天 =====
+  function scrollToToday() {
+    const today = fmtDate(new Date());
+    const tr = $planBody.querySelector(`tr[data-date="${today}"]`);
+    if (tr) {
+      tr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // 闪烁高亮
+      tr.style.transition = 'background 0.5s';
+      tr.style.background = 'rgba(102,126,234,0.25) !important';
+      setTimeout(() => {
+        tr.style.background = '';
+      }, 1500);
+    } else {
+      showToast('📌 今天的日期不在当前计划范围内', 1800);
+    }
+  }
+
+  // ===== 事件绑定 =====
+  $generateBtn.addEventListener('click', generatePlan);
+  $resetBtn.addEventListener('click', resetProgress);
+  $todayBtn.addEventListener('click', scrollToToday);
+
+  // 回车键触发生成
+  $startDate.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') generatePlan();
+  });
+
+  // ===== 页面加载后自动生成 =====
+  window.addEventListener('DOMContentLoaded', function() {
+    // 如果 localStorage 中有之前计划的开始日期，可以恢复
+    // 简单起见，默认自动生成一次
+    setTimeout(generatePlan, 100);
+  });
+
+})();
+</script>
+</body>
+</html>
